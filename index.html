@@ -376,11 +376,11 @@ function moisDispo(){
 }
 function preparer(){
   const ms=moisDispo();
-  if(!moisSel||!ms.includes(moisSel)){
+  if(!moisSel||(moisSel!=='tout'&&!ms.includes(moisSel))){
     const avecDonnees=[...new Set(D.saisies.map(x=>cleMois(x.date)))].sort();
     moisSel=avecDonnees.length?avecDonnees[avecDonnees.length-1]:ms[ms.length-1];
   }
-  $('moisBarre').innerHTML=ms.map(k=>`<button class="${k===moisSel?'actif':''}" data-m="${k}">${nomMois(k)}</button>`).join('');
+  $('moisBarre').innerHTML=`<button class="${moisSel==='tout'?'actif':''}" data-m="tout">Tous les mois</button>`+ms.map(k=>`<button class="${k===moisSel?'actif':''}" data-m="${k}">${nomMois(k)}</button>`).join('');
   $('moisBarre').querySelectorAll('button').forEach(b=>b.onclick=()=>{moisSel=b.dataset.m;preparer();rendreResume();});
   const a=$('moisBarre').querySelector('.actif'); if(a)a.scrollIntoView({inline:'center',block:'nearest'});
   const fT=$('fTech').value,fM=$('fMois').value;
@@ -403,15 +403,16 @@ function rendre(){rendreResume();rendreListe();rendreAnnee();rendreDernieres();}
 /* ---------- résumé ---------- */
 function kpi(lib,val,det,c,cls){return `<div class="kpi" style="--c:${c}"><div class="lib">${lib}</div><div class="val ${cls||''}">${val}</div><div class="det">${det||''}</div></div>`;}
 function rendreResume(){
-  const du=D.saisies.filter(x=>cleMois(x.date)===moisSel), t=totaux(du);
-  $('sousTitre').textContent=nomMois(moisSel).replace(/^./,c=>c.toUpperCase());
+  const tout=moisSel==='tout';
+  const du=tout?D.saisies:D.saisies.filter(x=>cleMois(x.date)===moisSel), t=totaux(du);
+  $('sousTitre').textContent=tout?'Tous les mois':nomMois(moisSel).replace(/^./,c=>c.toUpperCase());
   $('kpis').innerHTML=
     kpi('Revenus',fcfa(t.rev),t.nb?t.nb+' prestations':'&nbsp;','#2f6ea8')+
     kpi('Dépenses',fcfa(t.dep),'dont salaires '+court(t.sal),'#e08a4a')+
-    kpi('Solde',fcfa(t.solde),t.solde<0?'Mois en perte':'Mois positif',t.solde<0?'#c0392b':'#2e8b57',t.solde<0?'neg':'pos')+
+    kpi('Solde',fcfa(t.solde),t.solde<0?(tout?'Période en perte':'Mois en perte'):(tout?'Période positive':'Mois positif'),t.solde<0?'#c0392b':'#2e8b57',t.solde<0?'neg':'pos')+
     kpi('Marge',t.rev?pct(t.marge):'—',t.rev?'Salaires : '+pct(t.sal/t.rev)+' des revenus':'Aucun revenu saisi','#8e5bb5',t.marge<0?'neg':'');
   const al=[];
-  if(t.dep>0&&t.rev===0) al.push('Aucun revenu n\'est saisi pour ce mois. Le solde affiché ne compte que les dépenses.');
+  if(t.dep>0&&t.rev===0) al.push('Aucun revenu n\'est saisi pour '+(tout?'cette période':'ce mois')+'. Le solde affiché ne compte que les dépenses.');
   const sansDesc=du.filter(x=>x.cat==='Autres dépenses'&&!x.desc.trim()).length;
   if(sansDesc) al.push(sansDesc+' ligne(s) « Autres dépenses » sans description.');
   const sansJ=du.filter(x=>x.type==='Dépense'&&!x.justif&&x.cat!=='Salaire').length;
@@ -424,7 +425,7 @@ function rendreResume(){
     <div class="jauge" title="Part des revenus restante après dépenses"><span style="width:0" data-w="${ratio*100}"></span></div></div>`;}).join('');
   const cats=Object.entries(t.parCat).sort((a,b)=>b[1]-a[1]); const mx=cats.length?cats[0][1]:1;
   $('pastDep').textContent=fcfa(t.dep);
-  $('cats').innerHTML=cats.length?cats.map(([c,v])=>`<div class="ligne-cat"><span>${esc(c)}</span><div class="piste"><span style="width:0" data-w="${v/mx*100}"></span></div><span class="m">${court(v)}</span></div>`).join(''):'<div class="vide">Aucune dépense ce mois-ci.</div>';
+  $('cats').innerHTML=cats.length?cats.map(([c,v])=>`<div class="ligne-cat"><span>${esc(c)}</span><div class="piste"><span style="width:0" data-w="${v/mx*100}"></span></div><span class="m">${court(v)}</span></div>`).join(''):'<div class="vide">'+(tout?'Aucune dépense.':'Aucune dépense ce mois-ci.')+'</div>';
   animerBarres();
 }
 function animerBarres(){requestAnimationFrame(()=>setTimeout(()=>document.querySelectorAll('[data-w]').forEach(s=>s.style.width=s.dataset.w+'%'),60));}

@@ -153,7 +153,7 @@ main{max-width:1100px;margin:0 auto;padding:18px 16px 110px}
 #chargement{position:fixed;inset:0;display:grid;place-items:center;background:rgba(243,246,250,.7);z-index:45}
 #chargement .chargeur{border-color:rgba(23,58,93,.2);border-top-color:var(--navy2);width:34px;height:34px}
 .maj{font-size:11px;color:var(--gris);text-align:center;margin-top:22px}
-.choix{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.choix{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
 .gros{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:20px 16px;border-radius:20px;color:#fff;text-align:left;box-shadow:var(--ombre);transition:.25s;position:relative;overflow:hidden}
 .gros:hover{transform:translateY(-3px)}
 .gros::after{content:"";position:absolute;right:-30px;bottom:-30px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.12)}
@@ -211,7 +211,6 @@ main{max-width:1100px;margin:0 auto;padding:18px 16px 110px}
     </div>
     <nav class="onglets">
       <button class="actif" data-v="resume">Résumé</button>
-      <button data-v="saisir">Saisir</button>
       <button data-v="saisies">Saisies</button>
       <button data-v="annee">Année</button>
     </nav>
@@ -227,10 +226,6 @@ main{max-width:1100px;margin:0 auto;padding:18px 16px 110px}
     </section>
 
     <section id="v-saisir" class="cache">
-      <div class="choix">
-        <button class="gros dep" onclick="ouvrirForm(null,'Dépense')"><div class="rond"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></div><b>Nouvelle dépense</b><span>Carburant, réparation, salaire…</span></button>
-        <button class="gros rev" onclick="ouvrirForm(null,'Revenu')"><div class="rond"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div><b>Nouveau revenu</b><span>Prestations réalisées</span></button>
-      </div>
       <div class="bloc"><h3>Saisie groupée</h3>
         <p class="aide">Entrez en une seule fois tous les montants d'un technicien. Laissez vide ce qui ne s'applique pas.</p>
         <div class="deux"><div><label class="lbl">Technicien</label><select class="champ" id="gTech"></select></div><div><label class="lbl">Date</label><input type="date" class="champ" id="gDate"></div></div>
@@ -243,6 +238,10 @@ main{max-width:1100px;margin:0 auto;padding:18px 16px 110px}
     </section>
 
     <section id="v-saisies" class="cache">
+      <div class="choix">
+        <button class="gros dep" onclick="ouvrirForm(null,'Dépense')"><div class="rond"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></div><b>Nouvelle dépense</b><span>Carburant, réparation, salaire…</span></button>
+        <button class="gros rev" onclick="ouvrirForm(null,'Revenu')"><div class="rond"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div><b>Nouveau revenu</b><span>Prestations réalisées</span></button>
+      </div>
       <div class="filtres">
         <input class="champ" id="fTexte" placeholder="Rechercher (description, catégorie…)">
         <select class="champ" id="fTech"></select>

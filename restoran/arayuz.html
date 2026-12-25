@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17443b">
+<title>Restoran</title>
+<style>
+:root{--ana:#17443b;--ana2:#22635a;--zemin:#eef2f0;--kart:#fff;--yazi:#17231f;--soluk:#5b6b65;--cizgi:#d5ded9;--dolu:#f2b134;--doluyazi:#3a2700;--tehlike:#b3261e}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--zemin);color:var(--yazi);-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--dolu);outline-offset:2px}
+h1{font-size:20px}h2{font-size:18px}
+.sayi{font-variant-numeric:tabular-nums;white-space:nowrap}
+.soluk{color:var(--soluk);font-size:14px}
+header{position:sticky;top:0;z-index:5;background:var(--ana);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+header h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header .kisi{font-size:14px;padding:8px 12px;border:1px solid #ffffff55;border-radius:8px}
+nav{display:flex;gap:4px;order:3;width:100%}
+nav button{flex:1;padding:10px 6px;border-radius:8px;font-weight:600;color:#d3e4de}
+nav button[aria-current=page]{background:#fff;color:var(--ana)}
+main{max-width:1100px;margin:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
+#kopuk{background:var(--tehlike);color:#fff;text-align:center;padding:8px;font-weight:600}
+.dugme{padding:12px 18px;min-height:48px;border-radius:10px;font-weight:600;background:var(--kart);border:1px solid var(--cizgi)}
+.dugme.ana{background:var(--ana);color:#fff;border-color:var(--ana)}
+.dugme.tehlike{color:var(--tehlike)}
+.dugme:disabled{opacity:.5}
+.masalar{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.masa{min-height:124px;padding:14px;border-radius:14px;text-align:left;display:flex;flex-direction:column;background:var(--kart);border:2px solid var(--cizgi)}
+.masa b{font-size:20px}
+.masa .alt{margin-top:auto}
+.masa .tutar{display:block;font-size:22px;font-weight:700}
+.masa.dolu{background:var(--dolu);border-color:var(--dolu);color:var(--doluyazi)}
+.masa.dolu .soluk{color:inherit}
+.ustsatir{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.ustsatir h2{flex:1}
+.sekme{display:grid;grid-template-columns:1fr 1fr;background:#d9e2de;border-radius:10px;padding:4px;margin-bottom:14px}
+.sekme button{padding:11px;border-radius:7px;font-weight:600}
+.sekme button[aria-pressed=true]{background:#fff}
+.kategoriler{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 12px}
+.kategoriler button{padding:10px 16px;border-radius:99px;background:var(--kart);border:1px solid var(--cizgi);white-space:nowrap;font-weight:600}
+.kategoriler button[aria-pressed=true]{background:var(--ana);color:#fff;border-color:var(--ana)}
+.urunler{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
+.urun{position:relative;min-height:86px;padding:12px;text-align:left;border-radius:12px;background:var(--kart);border:1px solid var(--cizgi);display:flex;flex-direction:column;justify-content:space-between;gap:8px;font-weight:600;overflow-wrap:anywhere}
+.urun:active{background:#dcebe5}
+.urun .fiyat{font-weight:400;color:var(--soluk)}
+.urun .rozet{position:absolute;right:8px;bottom:8px;min-width:28px;padding:3px 7px;border-radius:99px;background:var(--dolu);color:var(--doluyazi);text-align:center;font-size:14px}
+.urun.serbest{border-style:dashed;background:none;border-color:var(--soluk);justify-content:center}
+.kutu{background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;padding:4px 16px}
+.satir{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--cizgi)}
+.satir:last-child{border:0}
+.satir .bilgi{flex:1;min-width:0;overflow-wrap:anywhere}
+.satir .not{display:block;padding:4px 0;font-size:14px;color:var(--ana2);text-decoration:underline;text-align:left}
+.adet{display:flex;align-items:center}
+.adet button{width:44px;height:44px;border-radius:10px;border:1px solid var(--cizgi);font-size:22px;line-height:1}
+.adet span{min-width:34px;text-align:center;font-weight:700}
+.toplam{display:flex;justify-content:space-between;align-items:baseline;padding:16px 0;font-size:18px;font-weight:700;border-top:2px solid var(--yazi)}
+.toplam .sayi{font-size:26px}
+.odeme{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:14px}
+.bos{padding:28px 0;text-align:center;color:var(--soluk)}
+.gelir{background:var(--ana);color:#fff;border-radius:14px;padding:20px;margin-bottom:16px}
+.gelir .buyuk{font-size:38px;font-weight:700;line-height:1.2}
+.gelir .detay{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:12px;padding-top:12px;border-top:1px solid #ffffff40}
+input,select{width:100%;padding:12px;border:1px solid #9fafa8;border-radius:10px;background:#fff;min-height:48px}
+input[type=date]{width:auto}
+label{display:block;margin-top:14px;font-weight:600;font-size:14px}
+label input,label select{margin-top:4px;font-weight:400;font-size:16px}
+details{border-bottom:1px solid var(--cizgi);padding:12px 0}
+details:last-child{border:0}
+summary{cursor:pointer;display:flex;gap:12px;align-items:center}
+summary .bilgi{flex:1}
+details ul{padding:10px 0 10px 18px}
+.iptal summary b{text-decoration:line-through;color:var(--soluk)}
+dialog{margin:auto;width:min(92vw,420px);border:0;border-radius:16px;padding:20px;color:var(--yazi)}
+dialog::backdrop{background:#0c1f1a99}
+dialog .alt{display:flex;gap:10px;margin-top:20px}
+dialog .alt button{flex:1}
+dialog p{margin-top:8px}
+.hata{color:var(--tehlike);font-weight:600;min-height:22px;margin-top:10px}
+#bildirim{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--yazi);color:#fff;padding:12px 18px;border-radius:10px;z-index:20;width:max-content;max-width:90vw}
+.giris{max-width:420px;margin:8vh auto 0}
+.giris h1{font-size:28px;margin-bottom:4px}
+.kisiler{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.kisiler button:first-child{grid-column:1/-1}
+[hidden]{display:none!important}
+@media(min-width:760px){
+  nav{order:0;width:auto}nav button{padding:10px 18px}header h1{flex:1}
+  .masalar{grid-template-columns:repeat(4,1fr);gap:16px}.masa{min-height:170px}
+  .siparis{display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start}
+  .siparis>*{display:block!important}.sekme{display:none}
+  .adisyon{position:sticky;top:80px}
+}
+</style>
+</head>
+<body>
+<div id="kopuk" role="alert" hidden>Bağlantı koptu, yeniden bağlanıyor…</div>
+<div id="uygulama"></div>
+<dialog id="pencere"></dialog>
+<div id="bildirim" role="status" hidden></div>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+let D = null;          // sunucudan gelen durum
+let kasa = null;       // kasa raporu
+let kisiler = [];      // ayarlar ekranındaki personel
+let sayfa = 'masalar', masa = null, sekme = 'urun', kategori = null, seciliGun = '';
+let canli = null, zamanlayici = null, sira = 0;
+
+const para = (k) => (k / 100).toLocaleString('tr-TR', { minimumFractionDigits: k % 100 ? 2 : 0, maximumFractionDigits: 2 }) + ' ' + D.ayar.para;
+const saat = (t) => new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+const toplam = (s) => s.reduce((t, x) => t + x.fiyat * x.adet, 0);
+const adet = (s) => s.reduce((t, x) => t + x.adet, 0);
+// "1.250,50", "12,5" ve "12.50" yazımlarını kuruşa çevirir
+function kurus(v) {
+  let s = v.trim().replace(/\s/g, '');
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  return /^\d+(\.\d{1,2})?$/.test(s) ? Math.round(Number(s) * 100) : NaN;
+}
+
+async function api(yol, veri) {
+  let r;
+  try {
+    r = await fetch('/api/' + yol, veri === undefined ? {} : {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(veri),
+    });
+  } catch { throw new Error('Sunucuya ulaşılamadı. Wi-Fi bağlantısını kontrol edin.'); }
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && D) { girisEkrani(); }
+  if (!r.ok) throw new Error(j.hata || 'Bir hata oldu.');
+  return j;
+}
+function bildir(m) {
+  const b = $('#bildirim');
+  b.textContent = m; b.hidden = false;
+  clearTimeout(zamanlayici);
+  zamanlayici = setTimeout(() => { b.hidden = true; }, 3500);
+}
+
+/* ---- Giriş ---- */
+async function girisEkrani() {
+  D = null; canli?.close(); canli = null;
+  $('#kopuk').hidden = true;
+  if ($('#pencere').open) $('#pencere').close();
+  let g;
+  try { g = await api('giris'); }
+  catch (e) {
+    $('#uygulama').innerHTML = `<main class="giris"><h1>Bağlanılamadı</h1><p>${esc(e.message)}</p><br><button class="dugme ana" onclick="location.reload()">Tekrar dene</button></main>`;
+    return;
+  }
+  document.title = g.isletme;
+  $('#uygulama').innerHTML = `<main class="giris"><h1>${esc(g.isletme)}</h1><p class="soluk">Adınızı seçip şifrenizi girin.</p>
+    <div class="kisiler">${g.kullanicilar.map((k) => `<button class="dugme ${k.rol === 'kasa' ? 'ana' : ''}" data-is="giris" data-id="${k.id}" data-ad="${esc(k.ad)}">${esc(k.ad)}</button>`).join('')}</div></main>`;
+}
+async function basla() {
+  try { await yenile(); } catch { return girisEkrani(); }
+  canli?.close();
+  canli = new EventSource('/api/canli');
+  canli.onmessage = () => { $('#kopuk').hidden = true; yenile().catch(() => {}); };
+  canli.onerror = () => {
+    if (!D) return;
+    $('#kopuk').hidden = false;
+    // Oturum kapatıldıysa EventSource kendiliğinden yeniden denemez.
+    if (canli?.readyState === 2) setTimeout(() => { if (D) basla(); }, 2000);
+  };
+}
+async function yenile() {
+  const n = ++sira;
+  const d = await api('durum');
+  const kasada = d.ben.rol === 'kasa';
+  if (!kasada && sayfa !== 'masalar') sayfa = 'masalar';
+  const k = sayfa === 'kasa' ? await api('kasa?gun=' + seciliGun) : kasa;
+  const p = sayfa === 'ayarlar' ? await api('kullanici') : kisiler;
+  if (n !== sira) return; // daha yeni bir istek var
+  D = d; kasa = k; kisiler = p;
+  ciz();
+}
+
+/* ---- Ekranlar ---- */
+function ciz() {
+  document.title = D.ayar.isletme;
+  const kasada = D.ben.rol === 'kasa';
+  const kaydir = $('.kategoriler')?.scrollLeft || 0;
+  const acik = [...document.querySelectorAll('details[open]')].map((x) => x.dataset.id);
+  const nav = [['masalar', 'Masalar'], ['kasa', 'Kasa'], ['menu', 'Menü'], ['ayarlar', 'Ayarlar']];
+  $('#uygulama').innerHTML = `<header><h1>${esc(D.ayar.isletme)}</h1>
+    ${kasada ? `<nav>${nav.map(([k, a]) => `<button data-is="sayfa" data-s="${k}" ${sayfa === k ? 'aria-current="page"' : ''}>${a}</button>`).join('')}</nav>` : ''}
+    <button class="kisi" data-is="cikis">${esc(D.ben.ad)} · Çıkış</button></header>
+    <main>${{ masalar: masa ? siparisEkrani : masaEkrani, kasa: kasaEkrani, menu: menuEkrani, ayarlar: ayarEkrani }[sayfa]()}</main>`;
+  if ($('.kategoriler')) $('.kategoriler').scrollLeft = kaydir;
+  for (const x of document.querySelectorAll('details')) x.open = acik.includes(x.dataset.id);
+}
+function masaEkrani() {
+  const dolu = D.masalar.filter((m) => m.satirlar.length).length;
+  return `<div class="ustsatir"><h2>Masalar</h2><span class="soluk">${dolu} dolu, ${D.masalar.length - dolu} boş</span></div>
+  <div class="masalar">${D.masalar.map(({ no, satirlar: s }) => `<button class="masa ${s.length ? 'dolu' : ''}" data-is="masa" data-no="${no}">
+    <b>Masa ${no}</b><span class="alt">${s.length ? `<span class="tutar sayi">${para(toplam(s))}</span><span class="soluk">${adet(s)} ürün · ${saat(s[0].zaman)}</span>` : '<span class="soluk">Boş</span>'}</span></button>`).join('')}</div>`;
+}
+function siparisEkrani() {
+  const s = D.masalar[masa - 1].satirlar;
+  const kat = [...new Set(D.urunler.map((u) => u.kategori))];
+  if (!kat.includes(kategori)) kategori = kat[0];
+  const varAdet = (u) => adet(s.filter((x) => x.ad === u.ad));
+  return `<div class="ustsatir"><button class="dugme" data-is="geri">← Masalar</button><h2>Masa ${masa}</h2></div>
+  <div class="sekme"><button data-is="sekme" data-s="urun" aria-pressed="${sekme === 'urun'}">Ürün ekle</button><button data-is="sekme" data-s="adisyon" aria-pressed="${sekme === 'adisyon'}">Adisyon${s.length ? ` (${adet(s)})` : ''}</button></div>
+  <div class="siparis"><section ${sekme === 'urun' ? '' : 'hidden'}>
+    <div class="kategoriler">${kat.map((k) => `<button data-is="kategori" data-k="${esc(k)}" aria-pressed="${k === kategori}">${esc(k)}</button>`).join('')}</div>
+    <div class="urunler">${D.urunler.filter((u) => u.kategori === kategori).map((u) => `<button class="urun" data-is="ekle" data-id="${u.id}">${esc(u.ad)}<span class="fiyat sayi">${para(u.fiyat)}</span>${varAdet(u) ? `<span class="rozet">${varAdet(u)}</span>` : ''}</button>`).join('')}
+    <button class="urun serbest" data-is="serbest">Menüde olmayan ürün yaz</button></div></section>
+  <section class="adisyon" ${sekme === 'adisyon' ? '' : 'hidden'}><div class="kutu">
+    ${s.length ? s.map((x) => `<div class="satir"><div class="bilgi"><b>${esc(x.ad)}</b><div class="soluk sayi">${para(x.fiyat * x.adet)} · ${esc(x.garson)}</div><button class="not" data-is="not" data-id="${x.id}">${x.notu ? esc(x.notu) : 'Not ekle'}</button></div>
+      <div class="adet"><button data-is="fark" data-id="${x.id}" data-f="-1" aria-label="${esc(x.ad)} azalt">−</button><span>${x.adet}</span><button data-is="fark" data-id="${x.id}" data-f="1" aria-label="${esc(x.ad)} artır">+</button></div></div>`).join('')
+      + `<div class="toplam"><span>Toplam</span><span class="sayi">${para(toplam(s))}</span></div>`
+      + (D.ben.rol === 'kasa' ? '<div class="odeme"><button class="dugme ana" data-is="ode" data-o="nakit">Nakit ödendi</button><button class="dugme ana" data-is="ode" data-o="kart">Kart ile ödendi</button></div>' : '')
+      : '<p class="bos">Henüz sipariş yok.<br>Eklemek için ürüne dokunun.</p>'}
+  </div></section></div>`;
+}
+function kasaEkrani() {
+  const g = kasa.gunluk, acik = D.masalar.reduce((t, m) => t + toplam(m.satirlar), 0);
+  return `<div class="ustsatir"><h2>Kasa</h2><input type="date" id="gun" aria-label="Gün" value="${kasa.gun}" max="${kasa.bugun}"></div>
+  <div class="gelir"><div>${kasa.gun === kasa.bugun ? 'Bugünkü gelir' : 'Günün geliri'}</div><div class="buyuk sayi">${para(g.toplam)}</div>
+    <div class="detay"><span>Nakit <b class="sayi">${para(g.nakit)}</b></span><span>Kart <b class="sayi">${para(g.kart)}</b></span><span>Satış <b>${g.adet}</b></span><span>Bu ay <b class="sayi">${para(kasa.aylik.toplam)}</b></span></div></div>
+  ${acik ? `<p class="soluk" style="margin-bottom:14px">Açık masalarda ödenmemiş ${para(acik)} var, kasaya dahil değil.</p>` : ''}
+  <div class="kutu">${kasa.satislar.map((x) => `<details data-id="${x.id}" class="${x.iptal ? 'iptal' : ''}"><summary><span class="soluk">${saat(x.zaman)}</span><span class="bilgi">Masa ${x.masa} · ${x.iptal ? 'İptal edildi' : x.odeme === 'nakit' ? 'Nakit' : 'Kart'}</span><b class="sayi">${para(x.toplam)}</b></summary>
+    <ul>${x.urunler.map((u) => `<li>${u.adet} × ${esc(u.ad)} <span class="soluk sayi">${para(u.fiyat * u.adet)}${u.notu ? ' · ' + esc(u.notu) : ''}</span></li>`).join('')}</ul>
+    <p class="soluk">Sipariş alan: ${esc(x.garsonlar)}</p>${x.iptal ? '' : `<br><button class="dugme tehlike" data-is="satisiptal" data-id="${x.id}">Satışı iptal et</button>`}</details>`).join('') || '<p class="bos">Bu gün için satış yok.</p>'}</div>`;
+}
+function menuEkrani() {
+  const kat = [...new Set(D.urunler.map((u) => u.kategori))];
+  return `<div class="ustsatir"><h2>Menü</h2><button class="dugme ana" data-is="urunduzenle">Ürün ekle</button></div>
+  ${kat.map((k) => `<h2 style="margin:18px 0 8px">${esc(k)}</h2><div class="kutu">${D.urunler.filter((u) => u.kategori === k).map((u) => `<div class="satir"><span class="bilgi">${esc(u.ad)}</span><b class="sayi">${para(u.fiyat)}</b><button class="dugme" data-is="urunduzenle" data-id="${u.id}">Düzenle</button></div>`).join('')}</div>`).join('') || '<p class="bos">Menüde ürün yok.</p>'}`;
+}
+function ayarEkrani() {
+  return `<div class="ustsatir"><h2>Ayarlar</h2></div>
+  <div class="kutu"><div class="satir"><span class="bilgi">${esc(D.ayar.isletme)}<br><span class="soluk">Para birimi: ${D.ayar.para}</span></span><button class="dugme" data-is="ayarduzenle">Düzenle</button></div></div>
+  <h2 style="margin:18px 0 8px">Personel</h2>
+  <div class="kutu">${kisiler.map((k) => `<div class="satir"><span class="bilgi">${esc(k.ad)}<br><span class="soluk">${k.rol === 'kasa' ? 'Kasa yetkisi' : 'Sipariş alır'}</span></span><button class="dugme" data-is="kisiduzenle" data-id="${k.id}">İsim / şifre</button></div>`).join('')}</div>`;
+}
+
+/* ---- Pencere: form veya onay ---- */
+function pencere({ baslik, icerik = '', tamam = 'Kaydet', tehlike = false, ek = '', gonder }) {
+  const p = $('#pencere');
+  p.innerHTML = `<form><h2>${esc(baslik)}</h2>${icerik}<div class="hata" role="alert"></div>
+    <div class="alt"><button type="button" class="dugme" data-is="kapat">Vazgeç</button><button class="dugme ${tehlike ? 'tehlike' : 'ana'}">${esc(tamam)}</button></div>${ek}</form>`;
+  p.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault();
+    const b = e.submitter || p.querySelector('.alt button:last-child');
+    if (b.disabled) return;
+    b.disabled = true;
+    try { await gonder(Object.fromEntries(new FormData(e.target))); p.close(); }
+    catch (h) { p.querySelector('.hata').textContent = h.message; b.disabled = false; }
+  };
+  if (!p.open) p.showModal();
+  p.querySelector('input')?.focus();
+}
+const alan = (ad, etiket, deger = '', ek = '') => `<label>${etiket}<input name="${ad}" value="${esc(deger)}" autocomplete="off" ${ek}></label>`;
+const fiyatOku = (v) => { const k = kurus(v); if (Number.isNaN(k)) throw new Error('Geçerli bir fiyat yazın.'); return k; };
+const fiyatYaz = (k) => (k / 100).toFixed(k % 100 ? 2 : 0).replace('.', ',');
+const degistir = async (yol, veri = {}) => { await api(yol, veri); await yenile(); };
+
+/* ---- İşlemler ---- */
+const isler = {
+  giris: ({ id, ad }) => pencere({
+    baslik: ad, tamam: 'Giriş yap', icerik: alan('pin', 'Şifre', '', 'type="password" inputmode="numeric" required'),
+    gonder: async (f) => { await api('giris', { id: Number(id), pin: f.pin }); sayfa = 'masalar'; masa = null; await basla(); },
+  }),
+  cikis: async () => { await api('cikis', {}); girisEkrani(); },
+  sayfa: ({ s }) => { sayfa = s; masa = null; seciliGun = ''; scrollTo(0, 0); return yenile(); },
+  masa: ({ no }) => { masa = Number(no); sekme = 'urun'; ciz(); scrollTo(0, 0); },
+  geri: () => { masa = null; ciz(); },
+  sekme: ({ s }) => { sekme = s; ciz(); },
+  kategori: ({ k }) => { kategori = k; ciz(); },
+  ekle: ({ id }) => degistir(`masa/${masa}/urun`, { urun: Number(id) }),
+  fark: ({ id, f }) => degistir('satir/' + id, { fark: Number(f) }),
+  serbest: () => {
+    const no = masa;
+    pencere({
+      baslik: `Masa ${no}: ürün yaz`, tamam: 'Ekle',
+      icerik: alan('ad', 'Ürün adı', '', 'required maxlength="60"') + alan('fiyat', `Fiyat (${D.ayar.para})`, '', 'required inputmode="decimal"'),
+      gonder: (f) => degistir(`masa/${no}/urun`, { ad: f.ad, fiyat: fiyatOku(f.fiyat) }),
+    });
+  },
+  not: ({ id }) => {
+    const x = D.masalar[masa - 1].satirlar.find((y) => y.id === Number(id));
+    pencere({ baslik: x.ad, icerik: alan('notu', 'Not (örneğin: soğansız)', x.notu, 'maxlength="120"'), gonder: (f) => degistir('satir/' + id, f) });
+  },
+  ode: ({ o }) => {
+    const no = masa, t = toplam(D.masalar[no - 1].satirlar);
+    pencere({
+      baslik: `Masa ${no} hesabını kapat`, tamam: 'Ödemeyi al',
+      icerik: `<p>${o === 'nakit' ? 'Nakit' : 'Kart'} ödeme: <b class="sayi">${para(t)}</b></p><p class="soluk">Tutar kasaya girer ve masa boşalır.</p>`,
+      gonder: async () => {
+        await api(`masa/${no}/ode`, { odeme: o, toplam: t });
+        masa = null; await yenile(); bildir(`Masa ${no} kapandı, ${para(t)} kasaya girdi.`);
+      },
+    });
+  },
+  satisiptal: ({ id }) => pencere({
+    baslik: 'Satış iptal edilsin mi?', tamam: 'Satışı iptal et', tehlike: true,
+    icerik: '<p>Tutar kasa toplamından düşer. Bu işlem geri alınamaz.</p>', gonder: () => degistir(`satis/${id}/iptal`),
+  }),
+  urunduzenle: ({ id }) => {
+    const u = D.urunler.find((x) => x.id === Number(id));
+    pencere({
+      baslik: u ? 'Ürünü düzenle' : 'Yeni ürün',
+      icerik: alan('ad', 'Ürün adı', u?.ad, 'required maxlength="60"') + alan('fiyat', `Fiyat (${D.ayar.para})`, u ? fiyatYaz(u.fiyat) : '', 'required inputmode="decimal"')
+        + alan('kategori', 'Kategori', u?.kategori, 'required maxlength="40" list="katlar"')
+        + `<datalist id="katlar">${[...new Set(D.urunler.map((x) => x.kategori))].map((k) => `<option value="${esc(k)}">`).join('')}</datalist>`,
+      ek: u ? `<br><button type="button" class="dugme tehlike" data-is="urunsil" data-id="${u.id}">Menüden sil</button>` : '',
+      gonder: (f) => degistir('urun', { id: u?.id, ad: f.ad, kategori: f.kategori, fiyat: fiyatOku(f.fiyat) }),
+    });
+  },
+  urunsil: ({ id }) => pencere({
+    baslik: 'Ürün menüden silinsin mi?', tamam: 'Sil', tehlike: true,
+    icerik: '<p>Açık masalar ve geçmiş satışlar etkilenmez.</p>', gonder: () => degistir(`urun/${id}/sil`),
+  }),
+  kisiduzenle: ({ id }) => {
+    const k = kisiler.find((x) => x.id === Number(id));
+    pencere({
+      baslik: 'Personel', icerik: alan('ad', 'İsim', k.ad, 'required maxlength="30"') + alan('pin', 'Yeni şifre (değişmeyecekse boş bırakın)', '', 'inputmode="numeric" maxlength="8"'),
+      gonder: (f) => degistir('kullanici/' + id, f),
+    });
+  },
+  ayarduzenle: () => pencere({
+    baslik: 'İşletme', icerik: alan('isletme', 'İşletme adı', D.ayar.isletme, 'required maxlength="40"')
+      + `<label>Para birimi<select name="para">${['₺', '€', '$'].map((p) => `<option ${p === D.ayar.para ? 'selected' : ''}>${p}</option>`).join('')}</select></label>`,
+    gonder: (f) => degistir('ayar', f),
+  }),
+  kapat: () => $('#pencere').close(),
+};
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-is]');
+  if (!b) return;
+  try { await isler[b.dataset.is](b.dataset); }
+  catch (h) { bildir(h.message); if (D) yenile().catch(() => {}); }
+});
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'gun') { seciliGun = e.target.value; yenile().catch((h) => bildir(h.message)); }
+});
+basla();
+</script>
+</body>
+</html>

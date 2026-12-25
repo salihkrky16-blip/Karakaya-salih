@@ -1,0 +1,12 @@
+{
+  "name": "restoran",
+  "version": "1.0.0",
+  "private": true,
+  "description": "8 masalı butik restoran için adisyon ve kasa uygulaması",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=22.13" }
+}

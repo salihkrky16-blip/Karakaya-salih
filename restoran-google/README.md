@@ -16,12 +16,17 @@ bir bağlantıyla açılır, herkes kendi giriş koduyla girer. İnternet gereki
 
 Giriş kodları tablodaki **Ayarlar** sayfasındadır. Bağlantıyı ve kodunu her kişiye gönderin.
 
+## Ödeme türleri
+
+- **Nakit, Kart, TR Kasa:** hemen gelire girer. TR Kasa'da alınan TL ayrıca yazılabilir.
+- **Veresiye:** müşteri adı gerekir. Borç Veresiye ekranında görünür, tahsil edildiği gün gelire girer.
+
 ## Yönetim
 
 - **Personel:** Ayarlar sayfasında isim ve kod değiştirilir, yeni satırla kişi eklenir. Görev `Kasa` veya `Garson` olur.
 - **İşletme adı ve para birimi:** Aynı sayfanın sağ tarafında.
 - **Menü:** Uygulamada kasa girişiyle ya da tabloda. Gelen menü ve fiyatlar örnektir.
-- **Açık Masalar** ve **Satışlar** sayfalarını elle değiştirmeyin; sayfa ve sütun adlarını koruyun.
+- **Açık Masalar**, **Satışlar**, **Masa Müşterileri** ve **Veresiye Hareketleri** sayfalarını elle değiştirmeyin; sayfa ve sütun adlarını koruyun.
 - Tabloyu garsonlarla paylaşmayın, giriş kodları içindedir.
 - Kod değişirse: **Dağıt → Dağıtımları yönet → Düzenle → Yeni sürüm**. Bağlantı aynı kalır.
 

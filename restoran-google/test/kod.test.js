@@ -22,7 +22,7 @@ test('sipariş, ödeme, kasa ve iptal', () => {
   assert.match(istek(kasa, 'ode', { masa: 3, odeme: 'Nakit', toplam: t }).hata, /açık hesap yok/);
   istek(kasa, 'ode', { masa: 5, odeme: 'Kart', toplam: 50000 });
   let k = istek(kasa, 'kasa').sonuc;
-  assert.deepEqual(k.gunluk, { Nakit: t, Kart: 50000, toplam: t + 50000, adet: 2 });
+  assert.deepEqual(k.gunluk, { Nakit: t, Kart: 50000, 'TR Kasa': 0, tl: 0, toplam: t + 50000, adet: 2, veresiye: 0 });
   assert.equal(sayfalar['Satışlar'].v[1][3], 2750.5); // tabloda gerçek tutar
   assert.ok(istek(kasa, 'durum').sonuc.masalar.every((m) => !m.satirlar.length));
   istek(kasa, 'satisIptal', { no: 2 });
@@ -44,7 +44,7 @@ test('adet, not ve yetkiler', () => {
   assert.equal(satirlar().length, 1);
   assert.match(istek(g, 'satir', { id, fark: 1 }).hata, /artık masada değil/);
 
-  for (const is of ['ode', 'bosalt', 'kasa', 'satisIptal', 'urun', 'urunSil']) assert.match(istek(g, is, {}).hata, /sadece kasada/);
+  for (const is of ['ode', 'bosalt', 'kasa', 'satisIptal', 'urun', 'urunSil', 'veresiye', 'hareket', 'hareketIptal', 'trKasa']) assert.match(istek(g, is, {}).hata, /sadece kasada/);
   for (const k of ['', 'YANLIS99', null]) assert.equal(istek(k, 'durum').tur, 'giris');
   assert.ok(istek(g, 'constructor').hata);
   assert.ok(istek(g, 'siparis', { masa: 9, islem: 'x', urunler: [cay(1)] }).hata);
@@ -94,4 +94,62 @@ test('ürün satırı silme ve masayı boşaltma kasaya para yazmaz', () => {
   assert.equal(satirlar(4).length, 0);
   assert.equal(satirlar(5).length, 1);
   assert.equal(istek(k, 'kasa').sonuc.gunluk.toplam, 0);
+});
+
+test('veresiye: gelir yalnızca tahsil edilince sayılır', () => {
+  const { istek, kod } = yukle();
+  const k = kod(0);
+  const kasa = () => istek(k, 'kasa').sonuc.gunluk;
+  const ver = () => istek(k, 'veresiye').sonuc;
+  istek(k, 'siparis', { masa: 1, islem: 'a', urunler: [cay(4)] });
+  assert.match(istek(k, 'ode', { masa: 1, odeme: 'Veresiye', toplam: 200000, musteri: ' ' }).hata, /Müşteri/);
+  assert.equal(istek(k, 'ode', { masa: 1, odeme: 'Veresiye', toplam: 200000, musteri: 'İsmail Işık' }).hata, undefined);
+  assert.equal(kasa().toplam, 0);
+  assert.equal(kasa().veresiye, 200000);
+  istek(k, 'hareket', { islem: 'b', tur: 'Borç', musteri: ' ismail  ışık', tutar: 100000 });
+  assert.equal(ver().musteriler.length, 1);
+  assert.equal(ver().toplam, 300000);
+  assert.match(istek(k, 'hareket', { islem: 'c', tur: 'Tahsilat', musteri: 'İsmail Işık', tutar: 300001, odeme: 'Nakit' }).hata, /fazla/);
+  const t = { islem: 'd', tur: 'Tahsilat', musteri: 'İsmail Işık', tutar: 250000, odeme: 'TR Kasa', tl: 15000 };
+  istek(k, 'hareket', t);
+  istek(k, 'hareket', t); // tekrar gönderim iki kez düşmez
+  assert.equal(ver().toplam, 50000);
+  assert.equal(kasa()['TR Kasa'], 250000);
+  assert.equal(kasa().tl, 15000);
+  assert.equal(istek(k, 'trKasa').sonuc.toplam, 250000);
+  istek(k, 'hareketIptal', { no: 2 });
+  assert.equal(ver().toplam, 300000);
+  assert.equal(kasa().toplam, 0);
+  assert.equal(istek(k, 'trKasa').sonuc.adet, 0);
+  istek(k, 'satisIptal', { no: 1 });
+  assert.equal(ver().toplam, 100000);
+});
+
+test('masa müşterisi: isteğe bağlı, satışa geçer, masa kapanınca silinir', () => {
+  const { istek, kod, sayfalar } = yukle();
+  const [k, g] = [kod(0), kod(1)];
+  const masa = (n) => istek(g, 'durum').sonuc.masalar[n - 1];
+  istek(g, 'musteri', { masa: 2, ad: 'Ayşe' });
+  istek(g, 'musteri', { masa: 6, ad: 'Musa' });
+  istek(g, 'siparis', { masa: 2, islem: 'a', urunler: [cay(1)] });
+  istek(k, 'ode', { masa: 2, odeme: 'TR Kasa', toplam: 50000 });
+  assert.equal(sayfalar['Satışlar'].v[1][8], 'Ayşe');
+  assert.equal(masa(2).musteri, '');
+  assert.equal(masa(6).musteri, 'Musa');
+  istek(g, 'musteri', { masa: 6, ad: '' });
+  assert.equal(masa(6).musteri, '');
+});
+
+test('önceki sürümün tablosu kayıt kaybetmeden yükselir', () => {
+  const { ac, istek, kod, sayfalar } = yukle();
+  const v = sayfalar['Satışlar'];
+  v.getRange(1, 9, 1, 2).setValues([['', '']]);
+  v.getRange(2, 1, 1, 8).setValues([[1, new Date(), 3, 3500, 'Nakit', 'Kasa', '1 × Bamya = 3500', 'Tamam']]);
+  delete sayfalar['Masa Müşterileri'];
+  delete sayfalar['Veresiye Hareketleri'];
+  assert.equal(istek(kod(0), 'durum').hata, undefined); // sayfalar henüz yokken de çalışır
+  ac();
+  assert.equal(v.getRange(1, 9).getValues()[0][0], 'Müşteri');
+  assert.equal(istek(kod(0), 'kasa').sonuc.gunluk.toplam, 350000);
+  assert.ok(sayfalar['Veresiye Hareketleri']);
 });

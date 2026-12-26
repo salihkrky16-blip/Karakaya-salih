@@ -5,9 +5,13 @@ var MASA_SAYISI = 8;
 var SAYFALAR = {
   Menü: ['Kategori', 'Ürün', 'Fiyat'],
   'Açık Masalar': ['ID', 'Masa', 'Ürün', 'Fiyat', 'Adet', 'Not', 'Garson', 'Zaman'],
-  Satışlar: ['No', 'Tarih', 'Masa', 'Toplam', 'Ödeme', 'Garson', 'Ürünler', 'Durum'],
+  Satışlar: ['No', 'Tarih', 'Masa', 'Toplam', 'Ödeme', 'Garson', 'Ürünler', 'Durum', 'Müşteri', 'TL'],
+  'Masa Müşterileri': ['Masa', 'Müşteri'],
+  // Veresiye satışlar Satışlar sayfasındadır; burada tahsilatlar ve elle yazılan borçlar durur.
+  'Veresiye Hareketleri': ['No', 'Tarih', 'Müşteri', 'Tür', 'Tutar', 'Ödeme', 'TL', 'Açıklama', 'Durum'],
   Ayarlar: ['Ad', 'Görev', 'Giriş kodu', '', 'Ayar', 'Değer'],
 };
+var GELIR_TURLERI = ['Nakit', 'Kart', 'TR Kasa']; // Veresiye, tahsil edilene kadar gelir sayılmaz
 var ORNEK_MENU = [
   ['Çorbalar', 'Mercimek Çorbası', 1500], ['Çorbalar', 'Ezogelin Çorbası', 1500],
   ['Ana Yemek', 'Izgara Köfte', 4500], ['Ana Yemek', 'Tavuk Şiş', 4000], ['Ana Yemek', 'Adana Kebap', 5000],
@@ -47,11 +51,11 @@ var ISLER_ = {
   durum: { yap: function (v, ben) {
     var c = CacheService.getScriptCache(), s = c.get('durum');
     if (!s) {
-      var satirlar = acik_();
+      var satirlar = acik_(), musteriler = musteriler_();
       s = JSON.stringify({
         ayar: ayarlar_(), urunler: menu_(),
         masalar: Array.from({ length: MASA_SAYISI }, function (_, i) {
-          return { no: i + 1, satirlar: satirlar.filter(function (x) { return x.masa === i + 1; }) };
+          return { no: i + 1, musteri: musteriler[i + 1] || '', satirlar: satirlar.filter(function (x) { return x.masa === i + 1; }) };
         }),
       });
       if (s.length < 30000) c.put('durum', s, 10); // tabloda elle yapılan değişiklik en geç 10 sn sonra görünür
@@ -102,13 +106,18 @@ var ISLER_ = {
     satirlar.forEach(function (x) { if (x.masa === masa) toplam += x.fiyat * x.adet; });
     if (toplam !== v.toplam) hata_('Hesap az önce değişti. Masayı tekrar kontrol edin.');
     acikYaz_(satirlar.filter(function (x) { return x.masa !== masa; }));
+    musteriYaz_(masa, '');
   } },
 
-  // { masa, odeme, toplam }
+  // { masa, ad }: ad boşsa isim silinir
+  musteri: { yaz: true, yap: function (v) { musteriYaz_(masaNo_(v.masa), isim_(v.ad, true)); } },
+
+  // { masa, odeme, toplam, musteri, tl }
   ode: { yaz: true, kasa: true, yap: function (v) {
     var masa = masaNo_(v.masa), satirlar = acik_();
     var bu = satirlar.filter(function (x) { return x.masa === masa; });
-    if (v.odeme !== 'Nakit' && v.odeme !== 'Kart') hata_('Ödeme türünü seçin.');
+    if (v.odeme !== 'Veresiye') gelirTuru_(v.odeme);
+    var musteri = v.odeme === 'Veresiye' ? isim_(v.musteri) : musteriler_()[masa] || '';
     if (!bu.length) hata_('Bu masada açık hesap yok.');
     var toplam = bu.reduce(function (t, x) { return t + x.fiyat * x.adet; }, 0);
     // Ödeme alınırken garson ürün eklediyse eski tutarla kapatma.
@@ -119,25 +128,65 @@ var ISLER_ = {
     });
     var s = sayfa_('Satışlar');
     var no = satislar_().reduce(function (n, x) { return Math.max(n, x.no); }, 0) + 1;
-    ekle_(s, [[no, new Date(), masa, toplam / 100, v.odeme, garsonlar.join(', '), urunler.join('\n'), 'Tamam']]);
+    ekle_(s, [[no, new Date(), masa, toplam / 100, v.odeme, garsonlar.join(', '), urunler.join('\n'), 'Tamam', musteri, tl_(v)]]);
     acikYaz_(satirlar.filter(function (x) { return x.masa !== masa; }));
+    musteriYaz_(masa, '');
   } },
 
   kasa: { kasa: true, yap: function (v) {
     var bugun = gun_(new Date()), g = v.gun || bugun;
     if (!/^\d{4}-\d\d-\d\d$/.test(g)) hata_('Geçersiz tarih.');
-    var gunluk = { Nakit: 0, Kart: 0, toplam: 0, adet: 0 }, aylik = 0, liste = [];
-    satislar_().forEach(function (x) {
-      if (x.gun.slice(0, 7) !== g.slice(0, 7)) return;
-      if (!x.iptal) aylik += x.toplam;
+    var gunluk = { Nakit: 0, Kart: 0, 'TR Kasa': 0, tl: 0, toplam: 0, adet: 0, veresiye: 0 }, aylik = 0, liste = [];
+    satislar_().concat(hareketler_()).forEach(function (x) {
+      if (x.gun.slice(0, 7) !== g.slice(0, 7) || x.tur === 'Borç') return;
+      var gelir = !x.iptal && x.odeme !== 'Veresiye';
+      if (gelir) aylik += x.toplam;
       if (x.gun !== g) return;
-      liste.unshift(x);
+      liste.push(x);
       if (x.iptal) return;
+      if (!x.tur) gunluk.adet++;
+      if (!gelir) { gunluk.veresiye += x.toplam; return; }
       gunluk[x.odeme] = (gunluk[x.odeme] || 0) + x.toplam;
       gunluk.toplam += x.toplam;
-      gunluk.adet++;
+      gunluk.tl += x.tl;
     });
+    liste.sort(function (a, b) { return b.zaman - a.zaman; });
     return { gun: g, bugun: bugun, gunluk: gunluk, aylik: aylik, satislar: liste };
+  } },
+
+  veresiye: { kasa: true, yap: function () {
+    var liste = veresiye_().filter(function (m) { return m.bakiye !== 0; });
+    return { toplam: liste.reduce(function (t, m) { return t + m.bakiye; }, 0), musteriler: liste };
+  } },
+
+  // { islem, tur: 'Borç' | 'Tahsilat', musteri, tutar, odeme, tl, aciklama }
+  hareket: { yaz: true, kasa: true, yap: function (v) {
+    var c = CacheService.getScriptCache(), anahtar = 'islem' + metin_(v.islem, 'İşlem', 60);
+    if (c.get(anahtar)) return;
+    var musteri = isim_(v.musteri), tutar = tutar_(v.tutar), tahsilat = v.tur === 'Tahsilat';
+    if (!tahsilat && v.tur !== 'Borç') hata_('Geçersiz işlem.');
+    if (!tutar) hata_('Tutar sıfır olamaz.');
+    if (tahsilat) {
+      gelirTuru_(v.odeme);
+      var m = veresiye_().filter(function (x) { return x.anahtar === anahtar_(musteri); })[0];
+      if (!m || tutar > m.bakiye) hata_('Tutar kalan borçtan fazla olamaz.');
+    }
+    var no = hareketler_().reduce(function (n, x) { return Math.max(n, x.no); }, 0) + 1;
+    ekle_(sayfa_('Veresiye Hareketleri'), [[no, new Date(), musteri, v.tur, tutar / 100, tahsilat ? v.odeme : '',
+      tahsilat ? tl_(v) : '', metin_(v.aciklama, 'Açıklama', 120, true), 'Tamam']]);
+    c.put(anahtar, '1', 21600);
+  } },
+  hareketIptal: { yaz: true, kasa: true, yap: function (v) {
+    var i = oku_('Veresiye Hareketleri').findIndex(function (r) { return Number(r[0]) === v.no; });
+    if (i < 0) hata_('Kayıt bulunamadı.');
+    sayfa_('Veresiye Hareketleri').getRange(i + 2, 9).setValue('İptal');
+  } },
+
+  trKasa: { kasa: true, yap: function () {
+    var liste = satislar_().concat(hareketler_()).filter(function (x) { return x.odeme === 'TR Kasa' && !x.iptal; })
+      .sort(function (a, b) { return b.zaman - a.zaman; });
+    var topla = function (ad) { return liste.reduce(function (t, x) { return t + x[ad]; }, 0); };
+    return { toplam: topla('toplam'), tl: topla('tl'), tlsiz: liste.filter(function (x) { return !x.tl; }).length, adet: liste.length, liste: liste.slice(0, 200) };
   } },
 
   satisIptal: { yaz: true, kasa: true, yap: function (v) {
@@ -179,7 +228,7 @@ function tablo_() {
 function sayfa_(ad) { return tablo_().getSheetByName(ad); }
 
 function oku_(ad) {
-  var s = sayfa_(ad), n = s.getLastRow() - 1;
+  var s = sayfa_(ad), n = s ? s.getLastRow() - 1 : 0;
   return n > 0 ? s.getRange(2, 1, n, SAYFALAR[ad].length).getValues() : [];
 }
 // Metinlerin başına ' koyar: "=..." formüle, "1/2" tarihe dönüşmesin. Okurken ' görünmez.
@@ -200,8 +249,12 @@ function ekle_(s, satirlar) {
 function kur_() {
   var dosya = tablo_();
   Object.keys(SAYFALAR).forEach(function (ad) {
-    if (dosya.getSheetByName(ad)) return;
-    var s = dosya.insertSheet(ad), en = SAYFALAR[ad].length;
+    var en = SAYFALAR[ad].length, eski = dosya.getSheetByName(ad);
+    if (eski) { // önceki sürümde olmayan sütunların başlığını tamamla
+      if (ad === 'Satışlar' && !eski.getRange(1, en).getValues()[0][0]) eski.getRange(1, 1, 1, en).setValues([SAYFALAR[ad]]).setFontWeight('bold');
+      return;
+    }
+    var s = dosya.insertSheet(ad);
     s.getRange(1, 1, 1, en).setValues([SAYFALAR[ad]]).setFontWeight('bold');
     s.setFrozenRows(1);
     if (ad === 'Menü') yaz_(ad, ORNEK_MENU);
@@ -259,12 +312,51 @@ function acikYaz_(satirlar) {
 function satislar_() {
   return oku_('Satışlar').filter(function (r) { return r[0] !== ''; }).map(function (r) {
     var t = new Date(r[1]);
-    return { no: Number(r[0]), gun: gun_(t), saat: gun_(t, 'HH:mm'), masa: Number(r[2]), toplam: Math.round(Number(r[3]) * 100),
-      odeme: String(r[4]), garsonlar: String(r[5]), urunler: String(r[6]), iptal: String(r[7]) === 'İptal' };
+    return { no: Number(r[0]), zaman: t.getTime(), gun: gun_(t), saat: gun_(t, 'HH:mm'), masa: Number(r[2]), toplam: Math.round(Number(r[3]) * 100),
+      odeme: String(r[4]), garsonlar: String(r[5]), urunler: String(r[6]), iptal: String(r[7]) === 'İptal',
+      musteri: String(r[8]), tl: Math.round(Number(r[9]) * 100) || 0 };
   });
 }
+function hareketler_() {
+  return oku_('Veresiye Hareketleri').filter(function (r) { return r[0] !== ''; }).map(function (r) {
+    var t = new Date(r[1]);
+    return { no: Number(r[0]), zaman: t.getTime(), gun: gun_(t), saat: gun_(t, 'HH:mm'), musteri: String(r[2]), tur: String(r[3]),
+      toplam: Math.round(Number(r[4]) * 100), odeme: String(r[5]), tl: Math.round(Number(r[6]) * 100) || 0,
+      aciklama: String(r[7]), iptal: String(r[8]) === 'İptal' };
+  });
+}
+// Müşteri başına borç: veresiye satışlar + elle yazılan borçlar - tahsilatlar
+function veresiye_() {
+  var m = {};
+  var kayitlar = satislar_().filter(function (x) { return x.odeme === 'Veresiye'; }).concat(hareketler_())
+    .filter(function (x) { return !x.iptal; }).sort(function (a, b) { return a.zaman - b.zaman; });
+  kayitlar.forEach(function (x) {
+    var a = anahtar_(x.musteri), k = m[a] = m[a] || { anahtar: a, ad: x.musteri, bakiye: 0, hareketler: [] };
+    k.bakiye += x.tur === 'Tahsilat' ? -x.toplam : x.toplam;
+    k.hareketler.unshift({ no: x.no, gun: x.gun, tur: x.tur || 'Satış', masa: x.masa, toplam: x.toplam, odeme: x.odeme, aciklama: x.aciklama || x.urunler || '' });
+  });
+  return Object.keys(m).map(function (a) { return m[a]; }).sort(function (a, b) { return b.bakiye - a.bakiye; });
+}
+// "Ahmet Yılmaz" ile " ahmet  yılmaz" aynı kişidir
+function anahtar_(ad) { return '#' + ad.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr-TR'); }
+function isim_(v, bosOlabilir) { return metin_(v, 'Müşteri adı', 60, bosOlabilir).replace(/\s+/g, ' '); }
+function musteriler_() {
+  var m = {};
+  oku_('Masa Müşterileri').forEach(function (r) { if (r[0] !== '') m[Number(r[0])] = String(r[1]).trim(); });
+  return m;
+}
+function musteriYaz_(masa, ad) {
+  var m = musteriler_();
+  if ((m[masa] || '') === ad) return;
+  m[masa] = ad;
+  yaz_('Masa Müşterileri', Object.keys(m).filter(function (k) { return m[k]; }).map(function (k) { return [Number(k), m[k]]; }));
+}
+function gelirTuru_(v) { if (GELIR_TURLERI.indexOf(v) < 0) hata_('Ödeme türünü seçin.'); }
+function tl_(v) { return v.odeme === 'TR Kasa' && v.tl ? tutar_(v.tl) / 100 : ''; }
+var DILIM_;
 function gun_(t, bicim) {
-  return Utilities.formatDate(t, tablo_().getSpreadsheetTimeZone(), bicim || 'yyyy-MM-dd');
+  DILIM_ = DILIM_ || tablo_().getSpreadsheetTimeZone();
+  return Utilities.formatDate(t, DILIM_, bicim || 'yyyy-MM-dd');
 }
 function masaNo_(v) {
   if (!Number.isInteger(v) || v < 1 || v > MASA_SAYISI) hata_('Masa bulunamadı.');

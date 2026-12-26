@@ -85,14 +85,23 @@ var ISLER_ = {
     c.put(anahtar, '1', 21600);
   } },
 
-  // { id, fark: 1 | -1 } veya { id, notu }
+  // { id, fark: 1 | -1 }, { id, sil: true } veya { id, notu }
   satir: { yaz: true, yap: function (v) {
     var satirlar = acik_();
     var s = satirlar.filter(function (x) { return x.id === v.id; })[0];
     if (!s) hata_('Bu ürün artık masada değil.');
-    if (v.fark === 1 || v.fark === -1) s.adet += v.fark;
+    if (v.sil === true) s.adet = 0;
+    else if (v.fark === 1 || v.fark === -1) s.adet += v.fark;
     else s.notu = metin_(v.notu, 'Not', 120, true);
     acikYaz_(satirlar.filter(function (x) { return x.adet > 0; }));
+  } },
+
+  // { masa, toplam }: siparişi satış yazmadan siler
+  bosalt: { yaz: true, kasa: true, yap: function (v) {
+    var masa = masaNo_(v.masa), satirlar = acik_(), toplam = 0;
+    satirlar.forEach(function (x) { if (x.masa === masa) toplam += x.fiyat * x.adet; });
+    if (toplam !== v.toplam) hata_('Hesap az önce değişti. Masayı tekrar kontrol edin.');
+    acikYaz_(satirlar.filter(function (x) { return x.masa !== masa; }));
   } },
 
   // { masa, odeme, toplam }

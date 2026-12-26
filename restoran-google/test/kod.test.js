@@ -44,7 +44,7 @@ test('adet, not ve yetkiler', () => {
   assert.equal(satirlar().length, 1);
   assert.match(istek(g, 'satir', { id, fark: 1 }).hata, /artık masada değil/);
 
-  for (const is of ['ode', 'kasa', 'satisIptal', 'urun', 'urunSil']) assert.match(istek(g, is, {}).hata, /sadece kasada/);
+  for (const is of ['ode', 'bosalt', 'kasa', 'satisIptal', 'urun', 'urunSil']) assert.match(istek(g, is, {}).hata, /sadece kasada/);
   for (const k of ['', 'YANLIS99', null]) assert.equal(istek(k, 'durum').tur, 'giris');
   assert.ok(istek(g, 'constructor').hata);
   assert.ok(istek(g, 'siparis', { masa: 9, islem: 'x', urunler: [cay(1)] }).hata);
@@ -79,4 +79,19 @@ test('tabloya bağlı olmayan proje kendi tablosunu bir kez açar', () => {
   istek(kod(1), 'siparis', { masa: 2, islem: 'a', urunler: [cay(1)] });
   assert.equal(istek(kod(0), 'durum').sonuc.masalar[1].satirlar.length, 1);
   assert.equal(sayac.olusturma, 1);
+});
+
+test('ürün satırı silme ve masayı boşaltma kasaya para yazmaz', () => {
+  const { istek, kod } = yukle();
+  const k = kod(0);
+  istek(k, 'siparis', { masa: 4, islem: 'a', urunler: [cay(3), { kategori: 'İçecek', ad: 'Su', adet: 1 }] });
+  istek(k, 'siparis', { masa: 5, islem: 'b', urunler: [cay(1)] });
+  const satirlar = (m) => istek(k, 'durum').sonuc.masalar[m - 1].satirlar;
+  istek(k, 'satir', { id: satirlar(4)[0].id, sil: true });
+  assert.deepEqual(satirlar(4).map((x) => x.ad), ['Su']);
+  assert.match(istek(k, 'bosalt', { masa: 4, toplam: 1 }).hata, /değişti/);
+  assert.equal(istek(k, 'bosalt', { masa: 4, toplam: 50000 }).hata, undefined);
+  assert.equal(satirlar(4).length, 0);
+  assert.equal(satirlar(5).length, 1);
+  assert.equal(istek(k, 'kasa').sonuc.gunluk.toplam, 0);
 });

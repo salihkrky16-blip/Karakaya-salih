@@ -85,14 +85,23 @@ var ISLER_ = {
     c.put(anahtar, '1', 21600);
   } },
 
-  // { id, fark: 1 | -1 } veya { id, notu }
+  // { id, fark: 1 | -1 }, { id, sil: true } veya { id, notu }
   satir: { yaz: true, yap: function (v) {
     var satirlar = acik_();
     var s = satirlar.filter(function (x) { return x.id === v.id; })[0];
     if (!s) hata_('Bu ürün artık masada değil.');
-    if (v.fark === 1 || v.fark === -1) s.adet += v.fark;
+    if (v.sil === true) s.adet = 0;
+    else if (v.fark === 1 || v.fark === -1) s.adet += v.fark;
     else s.notu = metin_(v.notu, 'Not', 120, true);
     acikYaz_(satirlar.filter(function (x) { return x.adet > 0; }));
+  } },
+
+  // { masa, toplam }: siparişi satış yazmadan siler
+  bosalt: { yaz: true, kasa: true, yap: function (v) {
+    var masa = masaNo_(v.masa), satirlar = acik_(), toplam = 0;
+    satirlar.forEach(function (x) { if (x.masa === masa) toplam += x.fiyat * x.adet; });
+    if (toplam !== v.toplam) hata_('Hesap az önce değişti. Masayı tekrar kontrol edin.');
+    acikYaz_(satirlar.filter(function (x) { return x.masa !== masa; }));
   } },
 
   // { masa, odeme, toplam }
@@ -344,6 +353,9 @@ var EKRAN_ = [
   ".satir:last-child{border:0}",
   ".satir .bilgi{flex:1;min-width:0;overflow-wrap:anywhere}",
   ".satir .not{display:block;padding:4px 0;font-size:14px;color:var(--ana2);text-decoration:underline;text-align:left}",
+  ".satir .not{display:inline-block;padding:8px 12px 8px 0}",
+  ".satir .sil{color:var(--tehlike)}",
+  ".genis{width:100%;margin-bottom:14px}",
   ".adet{display:flex;align-items:center}",
   ".adet button{width:44px;height:44px;border-radius:10px;border:1px solid var(--cizgi);font-size:22px;line-height:1}",
   ".adet span{min-width:34px;text-align:center;font-weight:700}",
@@ -380,7 +392,7 @@ var EKRAN_ = [
   "  nav{order:0;width:auto}nav button{padding:10px 18px}header h1{flex:1}",
   "  .masalar{grid-template-columns:repeat(4,1fr);gap:16px}.masa{min-height:170px}",
   "  .siparis{display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start}",
-  "  .siparis>*{display:block!important}.sepet{margin:16px 0 0;border:2px solid var(--ana);border-radius:14px}.sekme{display:none}",
+  "  .siparis>*{display:block!important}.sepet{margin:16px 0 0;border:2px solid var(--ana);border-radius:14px}.sekme,.telefonda{display:none}",
   "  .adisyon{position:sticky;top:80px}",
   "}",
   "</style>",
@@ -518,11 +530,12 @@ var EKRAN_ = [
   "    ${sepet.length ? `<div class=\"sepet\"><div class=\"liste\">${sepet.map((x, i) => `<div class=\"satir\"><span class=\"bilgi\">${esc(x.ad)}</span><div class=\"adet\"><button data-is=\"sepetFark\" data-i=\"${i}\" data-f=\"-1\" aria-label=\"${esc(x.ad)} azalt\" ${bekle ? 'disabled' : ''}>−</button><span>${x.adet}</span><button data-is=\"sepetFark\" data-i=\"${i}\" data-f=\"1\" aria-label=\"${esc(x.ad)} artır\" ${bekle ? 'disabled' : ''}>+</button></div></div>`).join('')}</div>",
   "      <button class=\"dugme ana\" data-is=\"gonder\">${bekle ? 'Gönderilemedi, tekrar dene' : 'Masaya yaz' + ` · ${para(toplam(sepet))}`}</button></div>` : ''}</section>",
   "  <section class=\"adisyon\" ${sekme === 'adisyon' ? '' : 'hidden'}><div class=\"kutu\">",
-  "    ${s.length ? s.map((x) => `<div class=\"satir\"><div class=\"bilgi\"><b>${esc(x.ad)}</b><div class=\"soluk sayi\">${para(x.fiyat * x.adet)} · ${esc(x.garson)}</div><button class=\"not\" data-is=\"not\" data-id=\"${esc(x.id)}\">${x.notu ? esc(x.notu) : 'Not ekle'}</button></div>",
+  "    ${s.length ? s.map((x) => `<div class=\"satir\"><div class=\"bilgi\"><b>${esc(x.ad)}</b><div class=\"soluk sayi\">${para(x.fiyat * x.adet)} · ${esc(x.garson)}</div><button class=\"not\" data-is=\"not\" data-id=\"${esc(x.id)}\">${x.notu ? esc(x.notu) : 'Not ekle'}</button> <button class=\"not sil\" data-is=\"satirSil\" data-id=\"${esc(x.id)}\" aria-label=\"${esc(x.ad)} sil\">Sil</button></div>",
   "      <div class=\"adet\"><button data-is=\"fark\" data-id=\"${esc(x.id)}\" data-f=\"-1\" aria-label=\"${esc(x.ad)} azalt\">−</button><span>${x.adet}</span><button data-is=\"fark\" data-id=\"${esc(x.id)}\" data-f=\"1\" aria-label=\"${esc(x.ad)} artır\">+</button></div></div>`).join('')",
   "      + `<div class=\"toplam\"><span>Toplam</span><span class=\"sayi\">${para(toplam(s))}</span></div>`",
-  "      + (D.ben.rol === 'kasa' ? '<div class=\"odeme\"><button class=\"dugme ana\" data-is=\"ode\" data-o=\"Nakit\">Nakit ödendi</button><button class=\"dugme ana\" data-is=\"ode\" data-o=\"Kart\">Kart ile ödendi</button></div>' : '')",
+  "      + (D.ben.rol === 'kasa' ? '<div class=\"odeme\"><button class=\"dugme ana\" data-is=\"ode\" data-o=\"Nakit\">Nakit ödendi</button><button class=\"dugme ana\" data-is=\"ode\" data-o=\"Kart\">Kart ile ödendi</button></div><button class=\"dugme tehlike genis\" data-is=\"bosalt\">Masayı boşalt</button>' : '')",
   "      : '<p class=\"bos\">Masaya henüz sipariş yazılmadı.</p>'}",
+  "    <button class=\"dugme genis telefonda\" data-is=\"sekme\" data-s=\"urun\">+ Ürün ekle</button>",
   "  </div></section></div>`;",
   "}",
   "function kasaEkrani() {",
@@ -580,7 +593,7 @@ var EKRAN_ = [
   "    if (s !== 'kasa') return ciz();",
   "    try { await yenile(true); } catch (h) { sayfa = onceki; throw h; }",
   "  }),",
-  "  masa: ({ no }) => { masa = Number(no); sekme = 'urun'; ciz(); scrollTo(0, 0); },",
+  "  masa: ({ no }) => { masa = Number(no); sekme = D.ben.rol === 'kasa' && D.masalar[masa - 1].satirlar.length ? 'adisyon' : 'urun'; ciz(); scrollTo(0, 0); },",
   "  geri: () => { masa = null; ciz(); },",
   "  sekme: ({ s }) => { sekme = s; ciz(); },",
   "  kategori: ({ k }) => { kategori = k; ciz(); },",
@@ -619,6 +632,21 @@ var EKRAN_ = [
   "  not: ({ id }) => {",
   "    const x = D.masalar[masa - 1].satirlar.find((y) => y.id === id);",
   "    pencere({ baslik: x.ad, icerik: alan('notu', 'Not (örneğin: soğansız)', x.notu, 'maxlength=\"120\"'), gonder: (f) => degistir('satir', { id, notu: f.notu }) });",
+  "  },",
+  "  satirSil: ({ id }) => {",
+  "    const x = D.masalar[masa - 1].satirlar.find((y) => y.id === id);",
+  "    pencere({",
+  "      baslik: `${x.adet} × ${x.ad} silinsin mi?`, tamam: 'Sil', tehlike: true,",
+  "      icerik: `<p>Masa ${masa} hesabından <b class=\"sayi\">${para(x.fiyat * x.adet)}</b> düşer.</p>`, gonder: () => degistir('satir', { id, sil: true }),",
+  "    });",
+  "  },",
+  "  bosalt: () => {",
+  "    const no = masa, t = toplam(D.masalar[no - 1].satirlar);",
+  "    pencere({",
+  "      baslik: `Masa ${no} boşaltılsın mı?`, tamam: 'Masayı boşalt', tehlike: true,",
+  "      icerik: `<p><b class=\"sayi\">${para(t)}</b> tutarındaki sipariş silinir ve <b>kasaya girmez</b>. Bu işlem geri alınamaz.</p>`,",
+  "      gonder: () => degistir('bosalt', { masa: no, toplam: t }),",
+  "    });",
   "  },",
   "  ode: ({ o }) => {",
   "    const no = masa, t = toplam(D.masalar[no - 1].satirlar);",

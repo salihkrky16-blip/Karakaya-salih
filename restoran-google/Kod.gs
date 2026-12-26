@@ -2,6 +2,8 @@
 // Sonu _ ile biten işlevler dışarıdan çağrılamaz; tarayıcı yalnızca istek() kullanır.
 
 var MASA_SAYISI = 8;
+// Kod tablonun içinden açılmadıysa (bağımsız proje) tablonun kimliği buraya yazılır.
+var TABLO_ID = '';
 var SAYFALAR = {
   Menü: ['Kategori', 'Ürün', 'Fiyat'],
   'Açık Masalar': ['ID', 'Masa', 'Ürün', 'Fiyat', 'Adet', 'Not', 'Garson', 'Zaman'],
@@ -155,7 +157,8 @@ var ISLER_ = {
 };
 
 /* ---- Tablo ---- */
-function sayfa_(ad) { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ad); }
+function tablo_() { return TABLO_ID ? SpreadsheetApp.openById(TABLO_ID) : SpreadsheetApp.getActiveSpreadsheet(); }
+function sayfa_(ad) { return tablo_().getSheetByName(ad); }
 
 function oku_(ad) {
   var s = sayfa_(ad), n = s.getLastRow() - 1;
@@ -177,7 +180,7 @@ function ekle_(s, satirlar) {
 }
 
 function kur_() {
-  var dosya = SpreadsheetApp.getActiveSpreadsheet();
+  var dosya = tablo_();
   Object.keys(SAYFALAR).forEach(function (ad) {
     if (dosya.getSheetByName(ad)) return;
     var s = dosya.insertSheet(ad), en = SAYFALAR[ad].length;
@@ -243,7 +246,7 @@ function satislar_() {
   });
 }
 function gun_(t, bicim) {
-  return Utilities.formatDate(t, SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), bicim || 'yyyy-MM-dd');
+  return Utilities.formatDate(t, tablo_().getSpreadsheetTimeZone(), bicim || 'yyyy-MM-dd');
 }
 function masaNo_(v) {
   if (!Number.isInteger(v) || v < 1 || v > MASA_SAYISI) hata_('Masa bulunamadı.');

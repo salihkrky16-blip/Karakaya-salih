@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
 
-module.exports = function yukle() {
+module.exports = function yukle(dosyaAdi = 'Kod.gs') {
   const sayfalar = {};
   const bos = (h) => h === undefined || h === '';
   const sayfa = () => {
@@ -45,7 +45,7 @@ module.exports = function yukle() {
     SpreadsheetApp: { getActiveSpreadsheet: () => dosya, flush() {} },
     CacheService: { getScriptCache: () => ({ get: (k) => onbellek.get(k) ?? null, put: (k, d) => onbellek.set(k, d), remove: (k) => onbellek.delete(k) }) },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
-    HtmlService: { createHtmlOutputFromFile: () => cikti },
+    HtmlService: { createHtmlOutputFromFile: () => cikti, createHtmlOutput: (h) => { cikti.html = h; return cikti; } },
     Utilities: {
       getUuid: () => crypto.randomUUID(),
       DigestAlgorithm: { SHA_256: 1 },
@@ -53,7 +53,7 @@ module.exports = function yukle() {
       formatDate: (t, _, b) => { const s = new Date(t).toISOString(); return b === 'HH:mm' ? s.slice(11, 16) : s.slice(0, 10); },
     },
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '../Kod.gs'), 'utf8'), g);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', dosyaAdi), 'utf8'), g);
   g.doGet();
   const kod = (i) => sayfalar.Ayarlar.v[i + 1][2];
   return { sayfalar, kod, istek: (k, is, v) => JSON.parse(g.istek(k, is, v && JSON.parse(JSON.stringify(v)))), ham: g.istek, ac: g.doGet };

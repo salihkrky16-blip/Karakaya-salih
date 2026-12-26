@@ -7,8 +7,8 @@ bir bağlantıyla açılır, herkes kendi giriş koduyla girer. İnternet gereki
 
 1. Uygulamanın sahibi olacak Google hesabıyla https://sheets.new adresini açın, tabloya "Restoran" adını verin.
 2. **Uzantılar → Apps Komut Dosyası**'na girin.
-3. `Kod.gs` içindeki her şeyi silip bu klasördeki `Kod.gs` dosyasını yapıştırın.
-4. Sol üstte **+ → HTML** deyip adını `Index` koyun, içine `Index.html` dosyasını yapıştırın. Kaydedin.
+3. `Kod.gs` içindeki her şeyi silip bu klasördeki `Restoran-tek-dosya.gs` içeriğini yapıştırın.
+4. Kaydedin (Ctrl+S).
 5. **Dağıt → Yeni dağıtım → Web uygulaması**. "Şu kullanıcı olarak yürüt": **Ben**. "Erişimi olanlar": **Herkes**.
 6. **Dağıt** deyip izin verin. "Google bu uygulamayı doğrulamadı" çıkarsa **Gelişmiş → Restoran'a git**.
 7. Verilen `/exec` ile biten bağlantıyı bir kez açın. Tabloda Menü, Açık Masalar, Satışlar ve Ayarlar sayfaları oluşur.
@@ -25,3 +25,5 @@ Giriş kodları tablodaki **Ayarlar** sayfasındadır. Bağlantıyı ve kodunu h
 - Kod değişirse: **Dağıt → Dağıtımları yönet → Düzenle → Yeni sürüm**. Bağlantı aynı kalır.
 
 Uygulama mali fiş kesmez.
+
+`Restoran-tek-dosya.gs`, `Kod.gs` ile `Index.html`'den `node birlestir.js` ile üretilir; elle değiştirmeyin.

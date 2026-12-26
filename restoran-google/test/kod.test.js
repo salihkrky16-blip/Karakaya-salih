@@ -65,3 +65,10 @@ test('menü düzenleme; yeniden açmak verileri ve kodları bozmaz', () => {
   assert.equal(kod(0), k);
   assert.match(k, /^[2-9A-HJ-NP-Z]{8}$/);
 });
+
+test('tek dosyalık sürüm günceldir ve aynı ekranı verir', () => {
+  const { ac, istek, kod } = yukle('Restoran-tek-dosya.gs');
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '../Index.html'), 'utf8');
+  assert.equal(ac().html, html);
+  assert.equal(istek(kod(1), 'durum').sonuc.masalar.length, 8);
+});

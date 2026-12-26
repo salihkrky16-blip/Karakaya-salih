@@ -72,3 +72,11 @@ test('tek dosyalık sürüm günceldir ve aynı ekranı verir', () => {
   assert.equal(ac().html, html);
   assert.equal(istek(kod(1), 'durum').sonuc.masalar.length, 8);
 });
+
+test('tabloya bağlı olmayan proje kendi tablosunu bir kez açar', () => {
+  const { ac, istek, kod, sayac } = yukle('Restoran-tek-dosya.gs', true);
+  ac();
+  istek(kod(1), 'siparis', { masa: 2, islem: 'a', urunler: [cay(1)] });
+  assert.equal(istek(kod(0), 'durum').sonuc.masalar[1].satirlar.length, 1);
+  assert.equal(sayac.olusturma, 1);
+});

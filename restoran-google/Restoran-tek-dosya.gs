@@ -2,8 +2,6 @@
 // Sonu _ ile biten işlevler dışarıdan çağrılamaz; tarayıcı yalnızca istek() kullanır.
 
 var MASA_SAYISI = 8;
-// Kod tablonun içinden açılmadıysa (bağımsız proje) tablonun kimliği buraya yazılır.
-var TABLO_ID = '';
 var SAYFALAR = {
   Menü: ['Kategori', 'Ürün', 'Fiyat'],
   'Açık Masalar': ['ID', 'Masa', 'Ürün', 'Fiyat', 'Adet', 'Not', 'Garson', 'Zaman'],
@@ -157,7 +155,18 @@ var ISLER_ = {
 };
 
 /* ---- Tablo ---- */
-function tablo_() { return TABLO_ID ? SpreadsheetApp.openById(TABLO_ID) : SpreadsheetApp.getActiveSpreadsheet(); }
+// Kod bir tablonun içinden açıldıysa onu, script.new ile açıldıysa ilk çalışmada kendi oluşturduğu tabloyu kullanır.
+var TABLO_;
+function tablo_() {
+  if (TABLO_) return TABLO_;
+  TABLO_ = SpreadsheetApp.getActiveSpreadsheet();
+  if (TABLO_) return TABLO_;
+  var ozellik = PropertiesService.getScriptProperties(), id = ozellik.getProperty('tablo');
+  if (id) return (TABLO_ = SpreadsheetApp.openById(id));
+  TABLO_ = SpreadsheetApp.create('Restoran Kayıtları');
+  ozellik.setProperty('tablo', TABLO_.getId());
+  return TABLO_;
+}
 function sayfa_(ad) { return tablo_().getSheetByName(ad); }
 
 function oku_(ad) {

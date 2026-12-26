@@ -7,6 +7,7 @@ bir bağlantıyla açılır, herkes kendi giriş koduyla girer. İnternet gereki
 
 1. Uygulamanın sahibi olacak Google hesabıyla https://sheets.new adresini açın, tabloya "Restoran" adını verin.
 2. **Uzantılar → Apps Komut Dosyası**'na girin.
+   Bu menü hata verirse 1. ve 2. adım yerine https://script.new adresini açın; tablo "Restoran Kayıtları" adıyla kendiliğinden oluşur.
 3. `Kod.gs` içindeki her şeyi silip bu klasördeki `Restoran-tek-dosya.gs` içeriğini yapıştırın.
 4. Kaydedin (Ctrl+S).
 5. **Dağıt → Yeni dağıtım → Web uygulaması**. "Şu kullanıcı olarak yürüt": **Ben**. "Erişimi olanlar": **Herkes**.
